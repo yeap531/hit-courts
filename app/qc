@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+base="$HOME/.local/share/hit-qc"
+exec "$base/runtime/bin/python3" -IB "$base/app/qc.py" "$@"
