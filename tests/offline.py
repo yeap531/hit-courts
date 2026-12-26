@@ -133,8 +133,9 @@ with (
     patch.object(sys.stderr, "isatty", return_value=True),
 ):
     run("login", "--remember")
-assert "never-printed" not in (qc.ROOT / "state.json").read_text()
-assert (qc.ROOT / "state.json").stat().st_mode & 0o777 == 0o600
+assert "never-printed" not in (qc.ROOT / "state.json").read_text(encoding="utf-8")
+if os.name != "nt":
+    assert (qc.ROOT / "state.json").stat().st_mode & 0o777 == 0o600
 assert run("status")["auth"]["passwordSaved"]
 with qc.locked(qc.ROOT) as state:
     state.data["auth"].pop("retryAt", None)

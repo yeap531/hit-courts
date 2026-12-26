@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from collections import deque
 from functools import lru_cache
@@ -329,6 +330,18 @@ def _existing_font_paths() -> list[str]:
         "/System/Library/Fonts/Supplemental/Courier New Bold.ttf",
         "/System/Library/Fonts/Supplemental/Times New Roman.ttf",
         "/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf",
+        *(
+            str(Path(os.getenv("WINDIR", "C:/Windows")) / "Fonts" / name)
+            for name in (
+                "arial.ttf",
+                "arialbd.ttf",
+                "verdana.ttf",
+                "verdanab.ttf",
+                "cour.ttf",
+                "times.ttf",
+            )
+            if os.name == "nt"
+        ),
         # Linux/conda 兜底。
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",

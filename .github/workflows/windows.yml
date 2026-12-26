@@ -1,0 +1,44 @@
+name: Windows installation
+on:
+  push:
+    branches: [windows, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install as the runner user
+        run: |
+          $env:CODEX_HOME = Join-Path $env:RUNNER_TEMP 'Codex Skill Test'
+          .\install.ps1 -Python (Get-Command python.exe | Select-Object -First 1).Source
+          $base = "$env:LOCALAPPDATA\HIT-Courts"
+          if (-not (Test-Path "$env:CODEX_HOME\skills\hit-courts\SKILL.md")) { throw 'No skill' }
+          & "$base\bin\qc.cmd" sports
+          if ($LASTEXITCODE) { throw 'CLI failed' }
+          & "$base\runtime\Scripts\python.exe" -IB -X utf8 tests\windows.py
+          if ($LASTEXITCODE) { throw 'Native tests failed' }
+          & "$base\runtime\Scripts\python.exe" -IB -X utf8 tests\offline.py
+          if ($LASTEXITCODE) { throw 'Offline tests failed' }
+      - name: Register and remove the optional user task on the disposable runner
+        run: |
+          $qc = "$env:LOCALAPPDATA\HIT-Courts\bin\qc.cmd"
+          try {
+            .\background.ps1 enable
+            if (-not ((& $qc status | ConvertFrom-Json).scheduler)) { throw 'Task not detected' }
+          } finally {
+            .\background.ps1 disable
+          }
+          if ((& $qc status | ConvertFrom-Json).scheduler) { throw 'Task still detected' }

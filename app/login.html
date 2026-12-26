@@ -86,7 +86,7 @@ img{width:100px}
     </svg>
     <div aria-live="polite">
       <h1 id="heading">登录哈工大账号</h1>
-      <p id="summary">凭证只在本机和校方之间传递。登录会话保存在本机钥匙串。</p>
+      <p id="summary">凭证只在本机和校方之间传递。登录会话仅在本机加密保存。</p>
     </div>
     <form method="post" autocomplete="off">
       <fieldset id="fields">
@@ -108,7 +108,7 @@ img{width:100px}
           </div>
           <label class="option">
             <input type="checkbox" id="remember">
-            <span>同时在钥匙串保存密码<small>会话过期后自动尝试登录，额外验证仍需本人完成。</small></span>
+            <span>同时在本机加密保存密码<small>会话过期后自动尝试登录，额外验证仍需本人完成。</small></span>
           </label>
         </div>
         <div id="sms" hidden>
@@ -180,7 +180,7 @@ function next(data) {
     form.hidden = byId('warning').hidden = true;
     byId('check').hidden = false;
     byId('heading').textContent = '登录成功';
-    byId('summary').textContent = (data.remember ? '会话和密码已保存在本机钥匙串。' : '已在本机钥匙串保存会话，未保存密码。') + '可以关闭此页，回到 Agent 查场。';
+    byId('summary').textContent = (data.remember ? '会话和密码已在本机加密保存。' : '已在本机加密保存会话，未保存密码。') + '可以关闭此页，回到 Agent 查场。';
   } else {
     throw new Error();
   }

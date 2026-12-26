@@ -1,7 +1,6 @@
-"""HIT sports CLI for a single macOS login. No local HTTP listener."""
+"""HIT sports CLI for a single OS user."""
 
 import argparse
-import fcntl
 import json
 import os
 import subprocess
@@ -19,23 +18,81 @@ import requests
 import session
 from slots import Problem, parse_day, parse_span
 
-ROOT = Path.home() / "Library/Application Support/HIT-QC"
+WIN = os.name == "nt"
+if WIN:
+    import msvcrt
+
+    ROOT = Path(os.environ["LOCALAPPDATA"]) / "HIT-Courts" / "data"
+else:
+    import fcntl
+
+    ROOT = Path.home() / "Library/Application Support/HIT-QC"
+
 LABEL = "local.hit-qc.tick"
+
+
+def acquire(handle):
+    if not WIN:
+        return fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    # Windows byte-range locks may extend past EOF. Closing the descriptor unlocks it.
+    handle.seek(0)
+    try:
+        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError as exc:
+        if exc.errno not in (11, 13, 36) and getattr(exc, "winerror", None) not in (32, 33):
+            raise
+        raise BlockingIOError from exc
+
+
+def windows_scheduler():
+    # Only accept an enabled task with this installation's interpreter and arguments.
+    import xml.etree.ElementTree as ET
+
+    try:
+        binary = Path(os.environ["SystemRoot"]) / "System32" / "schtasks.exe"
+        result = subprocess.run(
+            [str(binary), "/Query", "/TN", "HIT-Courts-Tick", "/XML"],
+            capture_output=True,
+            timeout=5,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        if result.returncode:
+            return False
+        raw = result.stdout
+        if b"\x00" in raw[:10]:
+            text = raw.decode("utf-16")
+        else:
+            text = raw.decode("utf-8-sig")
+        root = ET.fromstring(text.strip())
+        base = ROOT.parent
+        action = root.find("./{*}Actions/{*}Exec")
+        if action is None or root.findtext("./{*}Settings/{*}Enabled") == "false":
+            return False
+        return (
+            Path(action.findtext("{*}Command", "").strip('"')) == base / "runtime/Scripts/pythonw.exe"
+            and action.findtext("{*}Arguments") == f'-IB -X utf8 "{base / "app/qc.py"}" tick'
+        )
+    except (OSError, UnicodeError, ET.ParseError, subprocess.TimeoutExpired):
+        return False
 
 
 class State:
     def __init__(self, root):
         self.file = root / "state.json"
-        self.data = json.loads(self.file.read_text()) if self.file.exists() else {"plans": []}
+        self.data = (
+            json.loads(self.file.read_text(encoding="utf-8")) if self.file.exists() else {"plans": []}
+        )
 
     def save(self):
-        with tempfile.NamedTemporaryFile("w", dir=self.file.parent, delete=False) as f:
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=self.file.parent, delete=False) as f:
             json.dump(self.data, f, ensure_ascii=False)
             f.flush()
             os.fsync(f.fileno())
         os.replace(f.name, self.file)
 
     def automatic(self):
+        if WIN:
+            return active_runner(self.file.parent) or windows_scheduler()
         task = subprocess.run(
             ["/bin/launchctl", "print", f"gui/{os.getuid()}/{LABEL}"],
             capture_output=True,
@@ -49,9 +106,9 @@ class State:
 
 
 def active_runner(root):
-    with (root / "runner.lock").open("a") as lock:
+    with (root / "runner.lock").open("a+b") as lock:
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            acquire(lock)
             return False
         except BlockingIOError:
             return True
@@ -59,18 +116,18 @@ def active_runner(root):
 
 @contextmanager
 def locked(root):
-    with (root / "lock").open("a") as lock:
+    with (root / "lock").open("a+b") as lock:
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            acquire(lock)
         except BlockingIOError:
             raise Problem("busy", "另一次查询、登录或下单正在执行。")
         yield State(root)
 
 
 def run(root):
-    with (root / "runner.lock").open("a") as runner:
+    with (root / "runner.lock").open("a+b") as runner:
         try:
-            fcntl.flock(runner, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            acquire(runner)
         except BlockingIOError:
             raise Problem("busy", "调度器已启动。")
         while True:
@@ -165,7 +222,7 @@ def parser():
     ]:
         sub.add_parser(cmd, help=help_text)
     auth = sub.add_parser("login", help="本人在终端登录", allow_abbrev=False)
-    auth.add_argument("--remember", action="store_true", help="授权将密码保存在本机钥匙串以便自动重登")
+    auth.add_argument("--remember", action="store_true", help="授权在本机加密保存密码以便自动重登")
     auth.add_argument(
         "--web", action="store_true", help="在本机打开网页登录，是否记住密码由本人在页内选择"
     )
@@ -200,7 +257,11 @@ def main():
     if args.cmd == "probe":
         return probe()
     ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if ROOT.is_symlink() or ROOT.stat().st_uid != os.getuid() or ROOT.stat().st_mode & 0o077:
+    if (
+        ROOT.is_symlink()
+        or (WIN and ROOT.stat().st_file_attributes & 0x400)
+        or (not WIN and (ROOT.stat().st_uid != os.getuid() or ROOT.stat().st_mode & 0o077))
+    ):
         raise Problem("insecure_directory", "请检查预约数据目录权限。")
     if args.cmd == "login":
         if args.web:

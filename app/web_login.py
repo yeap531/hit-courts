@@ -2,6 +2,7 @@
 
 import base64
 import json
+import os
 import secrets
 import subprocess
 import threading
@@ -154,13 +155,20 @@ def serve(locked, no_open=False):
         s.host = f"127.0.0.1:{s.server_port}"
         s.url = "http://" + s.host
         s.nonce = secrets.token_urlsafe(32)
-        s.page = Path(__file__).with_name("login.html").read_text().replace("__QC_CSRF__", s.nonce)
+        s.page = (
+            Path(__file__)
+            .with_name("login.html")
+            .read_text(encoding="utf-8")
+            .replace("__QC_CSRF__", s.nonce)
+        )
         s.flow = Flow(locked)
         s.finished = threading.Event()
         s.guard = threading.Lock()
         s.timeout = 0.25
         s.deadline = time.monotonic() + 600
-        if not no_open:
+        if not no_open and os.name == "nt":
+            os.startfile(s.url + "/")
+        elif not no_open:
             subprocess.run(["/usr/bin/open", s.url + "/"], capture_output=True, timeout=10)
         print(json.dumps({"status": "login_pending", "url": s.url + "/", "expiresIn": 600}), flush=True)
         try:

@@ -1,4 +1,4 @@
-"""One macOS user. Call under the inter-process lock in qc.py."""
+"""One local user. Call under the inter-process lock in qc.py."""
 
 import getpass
 import json
@@ -21,6 +21,10 @@ def now():
 
 
 def keychain(data=None):
+    if sys.platform == "win32":
+        from windows_store import keychain as dpapi
+
+        return dpapi(data)
     read = data is None
     proc = subprocess.run(
         [str(HELPER), "read" if read else "save"],
@@ -44,7 +48,7 @@ def login(state, remember):
         file=sys.stderr,
     )
     print(
-        "学校密码将保存在本机登录钥匙串。" if remember else "仅保存登录会话，不保存密码。",
+        "学校密码将在本机加密保存。" if remember else "仅保存登录会话，不保存密码。",
         file=sys.stderr,
     )
     old = keychain()
