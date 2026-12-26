@@ -57,7 +57,7 @@ with ExitStack() as rollback:
     py = str(env / "bin/python3")
     subprocess.run([py, "-IB", "-m", "pip", "install", "--disable-pip-version-check",
                     "--only-binary=:all:", "-r", "requirements.txt"], check=True)
-    for source in Path("app").glob("*.py"):
+    for source in [*Path("app").glob("*.py"), Path("app/login.html")]:
         copy_new(source, app / source.name, 0o600)
     helper = app / "hit-qc-keychain"
     subprocess.run(["/usr/bin/xcrun", "swiftc", "-O", "app/keychain.swift",
@@ -75,5 +75,5 @@ with ExitStack() as rollback:
     rollback.pop_all()
 
 print(f"已安装 {cli} 和 {skill}")
-print('请本人在终端运行 "$HOME/.local/bin/qc" login。需要后台调度时另行执行 ./background.sh enable。')
+print('请本人在终端运行 "$HOME/.local/bin/qc" login --web。需要后台调度时另行执行 ./background.sh enable。')
 PY

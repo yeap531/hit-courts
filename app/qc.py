@@ -166,6 +166,10 @@ def parser():
         sub.add_parser(cmd, help=help_text)
     auth = sub.add_parser("login", help="本人在终端登录", allow_abbrev=False)
     auth.add_argument("--remember", action="store_true", help="授权将密码保存在本机钥匙串以便自动重登")
+    auth.add_argument(
+        "--web", action="store_true", help="在本机打开网页登录，是否记住密码由本人在页内选择"
+    )
+    auth.add_argument("--no-open", action="store_true", help="配合 --web，仅打印本机临时地址")
     sub.add_parser("plans", help="回查本机计划和结果").add_argument("day", nargs="?")
     for cmd, desc in [
         ("venues", "查询真实场馆及项目编号"),
@@ -198,6 +202,15 @@ def main():
     ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
     if ROOT.is_symlink() or ROOT.stat().st_uid != os.getuid() or ROOT.stat().st_mode & 0o077:
         raise Problem("insecure_directory", "请检查预约数据目录权限。")
+    if args.cmd == "login":
+        if args.web:
+            if args.remember:
+                raise Problem("usage", "网页登录时请在页面内选择是否保存密码。")
+            import web_login
+
+            return web_login.serve(lambda: locked(ROOT), args.no_open)
+        if args.no_open:
+            raise Problem("usage", "--no-open 需要和 --web 一起使用。")
     if args.cmd == "run":
         return run(ROOT)
     with locked(ROOT) as state:

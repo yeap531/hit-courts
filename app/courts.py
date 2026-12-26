@@ -60,17 +60,40 @@ def discover(account, sport=None, place=None):
         raise Problem("unknown_venue", "当前账号查不到该场馆。")
     matches = []
     failed = []
+    # Retain only public IDs and labels. Never reuse availability or pricing.
+    catalog = account.state.data.setdefault("catalog", {})
+    stamp = now()
+    queried = 0
     for number, name in names.items():
         if place and place != number:
             continue
-        try:
-            pairs = account.read(lambda ctx, n=number, v=name: lookup(ctx, n, v))
-        except booking.AuthExpired:
-            raise
-        except (booking.BookingError, OSError, ValueError, KeyError, TypeError):
-            failed.append(dict(placeId=number, venue=name))
-            continue
+        saved = catalog.get(str(number))
+        if (
+            not place
+            and saved
+            and saved["name"] == name
+            and timedelta(0) <= stamp - datetime.fromisoformat(saved["at"]) < timedelta(hours=4)
+        ):
+            pairs = [(entry, {"id": entry["sportId"]}) for entry in saved["entries"]]
+        else:
+            if queried:
+                time.sleep(0.32)
+            queried += 1
+            try:
+                pairs = account.read(lambda ctx, n=number, v=name: lookup(ctx, n, v))
+            except booking.AuthExpired:
+                raise
+            except (booking.BookingError, OSError, ValueError, KeyError, TypeError):
+                failed.append(dict(placeId=number, venue=name))
+                continue
+            catalog[str(number)] = {
+                "at": stamp.isoformat(),
+                "name": name,
+                "entries": [m for m, _ in pairs],
+            }
         matches.extend(pair for pair in pairs if not sport or pair[0]["sport"] == sport)
+    if queried:
+        account.state.save()
     return matches, failed
 
 
@@ -85,7 +108,9 @@ def read_calendar(account, args, day):
             "choose_venue", "请明确选择场馆和项目。", venues=[m for m, _ in choices], unreadable=failed
         )
     result = []
-    for meta, item in choices:
+    for idx, (meta, item) in enumerate(choices):
+        if idx:
+            time.sleep(0.32)
         try:
             days = account.read(
                 lambda ctx, meta=meta, item=item: booking.public_days(

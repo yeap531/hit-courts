@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>登录 · HIT Courts 约场助手</title>
+<style nonce="__QC_CSRF__">
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100svh;background:#f2f5f1;color:#152f2c;font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;display:grid;place-items:center;padding:32px}
+main{display:grid;grid-template-columns:40% 60%;width:min(900px,100%);background:white;box-shadow:0 16px 65px #183d2a10,0 2px 7px #183d2a08;border-radius:24px;overflow:hidden}
+aside{position:relative;isolation:isolate;overflow:hidden;background:#006858;color:white;padding:42px 34px;min-height:540px}
+.brand{display:flex;align-items:center;gap:10px;font-size:22px;letter-spacing:-.7px;font-weight:750}
+.brand svg{color:#dafb87;width:32px;height:32px}
+aside p{margin:6px 0 0 42px;font-size:14px;color:#dcf3e9;letter-spacing:.05em}
+.court{position:absolute;bottom:0;left:0;width:100%;z-index:-1}
+section{padding:48px clamp(36px,6vw,68px);display:flex;flex-direction:column;justify-content:center}
+h1{margin:0;font-size:29px;letter-spacing:-.03em;line-height:1.3}
+p{margin:8px 0 0}
+#summary{color:#546963;font-size:14px;margin-bottom:24px}
+label{display:block;font-size:14px;font-weight:550}
+.field+.field{margin-top:16px}
+input,button{font:inherit}
+input:not([type=checkbox]){display:block;margin-top:6px;padding:0 14px;height:47px;border:1px solid #c4d3ce;background:#fcfdfc;border-radius:10px;color:inherit;width:100%;min-width:0}
+input:focus{outline:3px solid #00796422;border-color:#007964}
+input:focus-visible,button:focus-visible{outline:3px solid #2b9b80;outline-offset:2px}
+#imageRow{display:flex;align-items:center;gap:10px}
+img{width:120px;object-fit:contain;max-height:48px}
+.option{display:flex;gap:9px;font-weight:400;margin-top:18px;cursor:pointer}
+input[type=checkbox]{margin:3px 0 0;flex:none;width:16px;height:16px;accent-color:#006858;cursor:pointer}
+small{display:block;color:#546963;font-size:13px}
+button{cursor:pointer;border:0;width:100%;background:#006858;color:white;border-radius:10px;min-height:48px;padding:10px;font-weight:650;margin-top:22px}
+button:hover{background:#005749}
+button:disabled{cursor:wait;opacity:.68}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+#warning{color:#7a5028;font-size:13px;background:#fff8e9;border-radius:8px;padding:10px 12px;margin-top:20px}
+#error{font-size:14px;color:#a42723;margin-top:15px;overflow-wrap:anywhere}
+#check{display:block;width:52px;margin-bottom:22px}
+@media(max-width:760px){
+body{padding:16px}
+main{display:block;max-width:490px;border-radius:18px}
+aside{min-height:0;padding:22px 24px}
+.brand{font-size:20px}
+aside p{margin-top:1px;font-size:12px}
+.court{width:165px;left:auto;right:-19px;bottom:-93px}
+section{padding:30px 24px}
+h1{font-size:25px}
+}
+@media(max-width:390px){
+body{padding:9px}
+section,aside{padding:22px 17px}
+.court{right:-48px}
+img{width:100px}
+}
+</style>
+</head>
+<body>
+<main>
+  <aside>
+    <div class="brand">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <rect x="2" y="4" width="28" height="24" rx="4"/><path d="M16 4v24M8 4v24M24 4v24M8 16h16"/>
+      </svg>
+      HIT Courts
+    </div>
+    <p>非官方 · 本机约场助手</p>
+    <svg class="court" viewBox="0 0 360 420" aria-hidden="true">
+      <g transform="translate(-90 264) rotate(-24)" stroke="#a4dac5" stroke-width="2.5" fill="none">
+        <path fill="#107e69" d="M0 0h525v370H0z"/>
+        <path d="M0 36h525M0 334h525M47 0v370M160 0v370M262 0v370M364 0v370M477 0v370M0 185h160M364 185h161"/>
+      </g>
+      <path d="M-14 225Q72 31 213 131" fill="none" stroke="#dafa87" stroke-width="2" stroke-dasharray="7 9"/>
+      <g transform="translate(240 151) rotate(-52)" stroke="#00584c" stroke-width="2" stroke-linejoin="round">
+        <ellipse cx="2" cy="49" rx="34" ry="8" fill="#00584c" opacity=".28"/>
+        <path fill="#dafa87" d="M-22 1v14a22 21 0 0 0 44 0V1Z"/>
+        <path fill="#fff" d="M-22 2l-30-81q7-11 20-6 8-12 21-5 11-11 22 0 13-7 21 5 13-5 20 6L22 2Z"/>
+        <path d="M-32-85l20 87M-11-90l7 92M11-90L4 2M32-85L12 2M-43-55q43-11 86 0M-30-19q30-6 60 0" fill="none"/>
+        <rect x="-24" y="0" width="48" height="9" rx="3" fill="#004d43"/>
+      </g>
+    </svg>
+  </aside>
+  <section>
+    <svg id="check" hidden viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="24" r="24" fill="#dcf6e9"/><path d="m13 24 7 7 15-15" fill="none" stroke="#006858" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+    <div aria-live="polite">
+      <h1 id="heading">登录哈工大账号</h1>
+      <p id="summary">凭证只在本机和校方之间传递。登录会话保存在本机钥匙串。</p>
+    </div>
+    <form method="post" autocomplete="off">
+      <fieldset id="fields">
+        <div id="account">
+          <div class="field">
+            <label for="user">学号或工号</label>
+            <input id="user" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+          </div>
+          <div class="field">
+            <label for="password">统一身份认证密码</label>
+            <input id="password" type="password" autocomplete="off" required>
+          </div>
+          <div class="field" id="graphic" hidden>
+            <label for="captcha">图形验证码</label>
+            <div id="imageRow">
+              <input id="captcha" autocapitalize="none" spellcheck="false">
+              <img id="image" alt="校方图形验证码">
+            </div>
+          </div>
+          <label class="option">
+            <input type="checkbox" id="remember">
+            <span>同时在钥匙串保存密码<small>会话过期后自动尝试登录，额外验证仍需本人完成。</small></span>
+          </label>
+        </div>
+        <div id="sms" hidden>
+          <label for="code">短信验证码</label>
+          <input id="code" inputmode="numeric" autocomplete="one-time-code">
+        </div>
+        <p id="error" role="alert" hidden></p>
+        <button id="submit" type="submit">登录</button>
+      </fieldset>
+    </form>
+    <p id="warning">登录使用 HTTPS，场馆接口使用 HTTP，会话令牌可能被截获。请勿在不可信网络上使用。</p>
+    <noscript>请启用 JavaScript 后重新打开登录页。</noscript>
+  </section>
+</main>
+<script nonce="__QC_CSRF__">
+'use strict';
+const byId = id => document.getElementById(id);
+const form = document.querySelector('form');
+const fields = byId('fields');
+const error = byId('error');
+const submit = byId('submit');
+const password = byId('password');
+const captcha = byId('captcha');
+const code = byId('code');
+const retry = '请在本机终端重新运行 qc login --web 打开新的登录页。';
+let step = 'login';
+
+function wipe() {
+  form.reset();
+  for (const input of form.querySelectorAll('input')) {
+    if (input.type !== 'checkbox') input.value = '';
+  }
+  byId('image').removeAttribute('src');
+}
+function next(data) {
+  if (typeof data.error === 'string' && data.error) {
+    error.textContent = data.error;
+    error.hidden = false;
+    return;
+  }
+  if (data.step === 'captcha' && /^data:image\/jpeg;base64,[a-z0-9+/]+=*$/i.test(data.image)) {
+    step = 'captcha';
+    byId('graphic').hidden = false;
+    byId('image').src = data.image;
+    captcha.value = '';
+    captcha.required = true;
+    submit.textContent = '验证并登录';
+    captcha.focus();
+  } else if (data.step === 'sms' || data.step === 'verify') {
+    step = data.step;
+    wipe();
+    byId('account').hidden = true;
+    byId('account').querySelectorAll('input').forEach(input => input.disabled = true);
+    byId('heading').textContent = '验证身份';
+    byId('sms').hidden = step !== 'verify';
+    code.required = step === 'verify';
+    if (step === 'sms') {
+      byId('summary').textContent = '学校要求短信验证。点击下方按钮，向学校绑定的手机号发送验证码。';
+      submit.textContent = '发送短信验证码';
+      submit.focus();
+    } else {
+      byId('summary').textContent = '短信已发送，请输入收到的验证码。';
+      submit.textContent = '验证并登录';
+      code.focus();
+    }
+  } else if (data.step === 'done' && typeof data.remember === 'boolean') {
+    step = 'done';
+    wipe();
+    form.hidden = byId('warning').hidden = true;
+    byId('check').hidden = false;
+    byId('heading').textContent = '登录成功';
+    byId('summary').textContent = (data.remember ? '会话和密码已保存在本机钥匙串。' : '已在本机钥匙串保存会话，未保存密码。') + '可以关闭此页，回到 Agent 查场。';
+  } else {
+    throw new Error();
+  }
+}
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (fields.disabled || form.hidden || step === 'expired') return;
+  error.hidden = true;
+  const action = step === 'sms' || step === 'verify' ? step : 'login';
+  let body;
+  if (action === 'login') {
+    body = {username: byId('user').value.trim(), password: password.value, remember: byId('remember').checked};
+    if (step === 'captcha') body.captcha = captcha.value.trim();
+  } else {
+    body = action === 'verify' ? {code: code.value.trim()} : {};
+  }
+  const label = submit.textContent;
+  fields.disabled = true;
+  submit.textContent = action === 'sms' ? '正在发送…' : '正在验证…';
+  try {
+    const response = await fetch('/api/' + action, {
+      method: 'POST', credentials: 'same-origin', mode: 'same-origin', redirect: 'error', cache: 'no-store',
+      headers: {'Content-Type': 'application/json', 'X-QC-CSRF': '__QC_CSRF__'},
+      body: JSON.stringify(body)
+    });
+    const data = await response.json();
+    if (!response.ok && !data.error) throw new Error();
+    submit.textContent = label;
+    fields.disabled = false;
+    next(data);
+  } catch {
+    step = 'expired';
+    wipe();
+    form.hidden = true;
+    byId('heading').textContent = '登录结果未确认';
+    byId('summary').textContent = retry;
+  }
+});
+window.addEventListener('pagehide', wipe);
+</script>
+</body>
+</html>

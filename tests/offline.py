@@ -269,3 +269,23 @@ expired = True
 assert run("check", error="login_required")["reason"] == "session_expired"
 assert secret["password"] == ""
 print("PASS session-only login does not retain password")
+
+# Login page and terminal share persistence. Captcha and MFA stay interactive.
+from web_login import Flow
+
+flow = Flow(lambda: qc.locked(qc.ROOT))
+hit_cas.need_captcha = lambda *a: True
+hit_cas.captcha_image = lambda *a: b"fixture-image"
+hit_cas.login = mfa
+sms = []
+hit_cas.send_reauth_code = lambda *a: sms.append(True)
+hit_cas.submit_reauth = lambda *a: "fixture-ticket"
+form = dict(username=secret["user"], password="synthetic", remember=True)
+assert flow.process("/api/login", form)["step"] == "captcha"
+assert flow.process("/api/login", dict(form, captcha="fixture"))["step"] == "sms"
+assert not sms
+assert flow.process("/api/sms", {})["step"] == "verify"
+assert flow.process("/api/sms", {}).get("error") and len(sms) == 1
+assert flow.process("/api/verify", dict(code="fixture")) == dict(step="done", remember=True)
+assert flow.password == "" and flow.conn is None and run("check")["passwordSaved"]
+print("PASS interactive browser steps and no unsolicited SMS")

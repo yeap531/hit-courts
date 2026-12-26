@@ -49,12 +49,7 @@ def login(state, remember):
     )
     old = keychain()
     name = getpass.getpass("学号（不回显）: ").strip()
-    if (
-        not name
-        or (old and old["user"] != name)
-        or (state.data.get("owner") and (not old or state.data["owner"] != old["binding"]))
-    ):
-        raise Problem("account_mismatch", "仅支持原绑定账号，不能把已有计划转给其他账号。")
+    validate_owner(state, name, old)
     password = getpass.getpass("统一身份认证密码: ")
     if not password:
         raise Problem("empty_password", "未输入密码。")
@@ -74,25 +69,39 @@ def login(state, remember):
                 raise Problem("sms_required", "登录已暂停，未发短信。")
             cas.send_reauth_code(session, extra.state)
             ticket = cas.submit_reauth(session, getpass.getpass("短信验证码: ").strip())
-        secret = {
-            "binding": old["binding"] if old else secrets.token_hex(16),
-            "user": name,
-            "cookies": cas.serialize_cookies(session),
-            "token": cas.venue_token(ticket),
-            "password": password if remember else "",
-        }
-        booking.me(booking.context(secret["token"], 0))
-        keychain(secret)
-        state.data["owner"] = secret["binding"]
-        state.data["auth"] = {
-            "method": "interactive",
-            "lastRenewed": now().isoformat(),
-            "lastVerified": now().isoformat(),
-            "passwordSaved": remember,
-            "paused": None,
-        }
-        state.save()
-        return {"status": "logged_in", **state.data["auth"]}
+        return finish(state, session, ticket, name, password, remember, old)
+
+
+def validate_owner(state, name, old):
+    if (
+        not name
+        or (old and old["user"] != name)
+        or (state.data.get("owner") and (not old or state.data["owner"] != old["binding"]))
+    ):
+        raise Problem("account_mismatch", "仅支持原绑定账号，不能把已有计划转给其他账号。")
+
+
+def finish(state, session, ticket, name, password, remember, old):
+    validate_owner(state, name, old)
+    secret = {
+        "binding": old["binding"] if old else secrets.token_hex(16),
+        "user": name,
+        "cookies": cas.serialize_cookies(session),
+        "token": cas.venue_token(ticket),
+        "password": password if remember else "",
+    }
+    booking.me(booking.context(secret["token"], 0))
+    keychain(secret)
+    state.data["owner"] = secret["binding"]
+    state.data["auth"] = {
+        "method": "interactive",
+        "lastRenewed": now().isoformat(),
+        "lastVerified": now().isoformat(),
+        "passwordSaved": remember,
+        "paused": None,
+    }
+    state.save()
+    return {"status": "logged_in", **state.data["auth"]}
 
 
 class Account:
