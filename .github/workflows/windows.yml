@@ -14,10 +14,10 @@ jobs:
       run:
         shell: powershell
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Install as the runner user
@@ -26,7 +26,8 @@ jobs:
           .\install.ps1 -Python (Get-Command python.exe | Select-Object -First 1).Source
           $base = "$env:LOCALAPPDATA\HIT-Courts"
           if (-not (Test-Path "$env:CODEX_HOME\skills\hit-courts\SKILL.md")) { throw 'No skill' }
-          & "$base\bin\qc.cmd" sports
+          $env:Path = "$base\bin;$env:Path"
+          qc.cmd sports
           if ($LASTEXITCODE) { throw 'CLI failed' }
           & "$base\runtime\Scripts\python.exe" -IB -X utf8 tests\windows.py
           if ($LASTEXITCODE) { throw 'Native tests failed' }
